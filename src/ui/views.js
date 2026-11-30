@@ -18,14 +18,14 @@ const zoomControls = (key, z) => html`
 
 export function ficheDesktop(p, ctx) {
   const { fam, base, expanded } = ctx;
-  const { pere, mere } = fam.parents(p.id);
-  const fams = fam.families(p.id);
-  const partners = fams.filter((f) => f.partner);
   const death = deathLine(p);
-
-  const parentLink = (x, role) => (x
-    ? html`<a href="#/p/${x.id}">${fullName(x)}</a>`
-    : html`<span class="muted">${role} non ${role === 'Père' ? 'renseigné' : 'renseignée'}</span>`);
+  // Partenaires et parents se lisent dans l'arbre ; seuls la date, le lieu et le statut des unions
+  // n'y figurent pas : une ligne par union renseignée (avec le prénom s'il y en a plusieurs).
+  const unions = fam.families(p.id).filter((f) => f.union);
+  const unionFacts = unions.map((f) => {
+    const text = unionSentence(f, p);
+    return unions.length > 1 && f.partner ? `Avec ${f.partner.prenom} : ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text;
+  });
 
   return html`
   <section class="pan hero" aria-labelledby="view-title">
@@ -34,19 +34,14 @@ export function ficheDesktop(p, ctx) {
       <p class="lbl">Personne sélectionnée · ${sexWord(p)}</p>
       <h1 id="view-title" tabindex="-1">${fullName(p)}</h1>
       ${p.nomNaissance && html`<p class="nee">${nee(p)}</p>`}
-      <p class="facts">${birthLine(p)}${death && html`<br>${death}`}${!p.masque && html`<br>Profession : ${p.profession || html`<span class="muted">non renseignée</span>`}`}</p>
-      ${p.notes && html`<p class="note">${p.notes}</p>`}
     </div>
-    <div class="hero-col">
-      <p class="lbl">${partners.length > 1 ? 'Partenaires' : 'Partenaire'}</p>
-      ${partners.length
-        ? partners.map((f) => html`<p class="partner-line"><a href="#/p/${f.partner.id}" class="strong">${fullName(f.partner)}</a>${f.partner.nomNaissance && ` (${nee(f.partner)})`}<br><span class="small muted">${unionSentence(f, p)}</span></p>`)
-        : html`<p class="muted">non renseigné</p>`}
-    </div>
-    <div class="hero-col">
-      <p class="lbl">Parents</p>
-      <p>${pere || mere ? html`${parentLink(pere, 'Père')}<br>${parentLink(mere, 'Mère')}` : html`<span class="muted">non renseignés</span>`}</p>
-    </div>
+    <ul class="hero-facts">
+      <li>${birthLine(p)}</li>
+      ${death && html`<li>${death}</li>`}
+      ${!p.masque && html`<li>Profession : ${p.profession || html`<span class="muted">non renseignée</span>`}</li>`}
+      ${unionFacts.map((t) => html`<li>${t}</li>`)}
+      ${p.notes && html`<li class="note">${p.notes}</li>`}
+    </ul>
   </section>
 
   <section class="pan" aria-labelledby="h-tree">
