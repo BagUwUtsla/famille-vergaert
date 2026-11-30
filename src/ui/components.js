@@ -41,29 +41,55 @@ const unionMention = (f, self) => {
   return html`<div class="um">${l1}${l2 && html`<br>${l2}`}</div>`;
 };
 
-/** Enfant dans l'arbre de la fiche, avec bouton pour déplier ses propres enfants. */
+/* ---------- Arbre familial de la fiche : descendants ← personne et fratrie → ascendants ---------- */
+
+/** Crochet miroir (trait vertical à droite) pour les colonnes qui se rejoignent vers la droite. */
+const bkR = (i, n) => (n === 1 ? 'rs' : i === 0 ? 'rt' : i === n - 1 ? 'rb' : 'rm');
+const columnLeft = (nodes) => html`<div class="pc pc-r">${nodes.map((n, i) => html`<div class="pr">${n}<div class="${bkR(i, nodes.length)}"></div></div>`)}</div>`;
+
+/** Enfant (côté gauche), avec bouton pour déplier ses propres enfants encore plus à gauche. */
 function kidNode(c, fam, expanded, path) {
   const gk = fam.children(c.id);
   const open = gk.length > 0 && expanded.has(c.id) && !path.has(c.id);
   const btn = gk.length
     ? html`<button class="exp" type="button" data-toggle="${c.id}" aria-expanded="${open}" aria-label="${open ? 'Masquer' : 'Afficher'} les enfants de ${fullName(c)}">${open ? '−' : `+${gk.length}`}</button>`
     : '';
-  const head = html`<div class="cw">${card(c)}${btn}</div>`;
+  const head = html`<div class="cw">${btn}${card(c)}</div>`;
   if (!open) return html`<div class="l">${head}</div>`;
   const next = new Set(path).add(c.id);
-  return html`<div class="nd">${head}<div class="lk"></div>${column(gk.map((k) => kidNode(k, fam, expanded, next)))}</div>`;
+  return html`<div class="nd">${columnLeft(gk.map((k) => kidNode(k, fam, expanded, next)))}<div class="lk"></div>${head}</div>`;
 }
 
-/** Bloc « partenaire et descendants » de la fiche : un bloc par union. */
-export function familyBlocks(self, fam, expanded) {
-  const fams = fam.families(self.id);
-  return fams.map((f) => {
-    const couple = html`<div class="cpl">${card(self, { sel: true })}${unionMention(f, self)}${f.partner && card(f.partner, { cls: 'partner' })}</div>`;
-    const kids = f.children.length
-      ? html`<div class="lk"></div>${column(f.children.map((c) => kidNode(c, fam, expanded, new Set([self.id]))))}`
-      : '';
-    return html`<div class="fam${f.ended ? ' ended' : ''}"><div class="nd">${couple}${kids}</div></div>`;
-  });
+/** Une union : [enfants] — partenaire — trait légendé (« Mariage · 1980 ») vers la personne. */
+function familyNode(f, self, fam, expanded) {
+  const [l1, l2] = unionLines(f, self);
+  const link = html`<div class="ulk${f.ended ? ' ended' : ''}"><span>${l1}</span><span>${l2}</span></div>`;
+  const kids = f.children.length
+    ? html`${columnLeft(f.children.map((c) => kidNode(c, fam, expanded, new Set([self.id]))))}<div class="lk"></div>`
+    : '';
+  return html`<div class="nd">${kids}${f.partner && card(f.partner, { cls: f.ended ? 'partner dashed' : 'partner' })}${link}</div>`;
+}
+
+/**
+ * Arbre centré sur la personne : ses unions et descendants à gauche, la personne
+ * parmi ses frères et sœurs (du plus âgé au plus jeune) au centre, ses ascendants à droite.
+ */
+export function familyTree(p, fam, expanded) {
+  const fams = fam.families(p.id);
+  const selCard = card(p, { sel: true });
+  const self = fams.length
+    ? html`<div class="nd">${columnLeft(fams.map((f) => familyNode(f, p, fam, expanded)))}<div class="lk"></div>${selCard}</div>`
+    : html`<div class="l">${selCard}</div>`;
+
+  const t = fam.ancestorTree(p.id);
+  const ps = [t.pere, t.mere].filter(Boolean);
+  if (!ps.length) return self;
+
+  const half = (s) => s.half && html`<span class="s tag">${s.person.sexe === 'F' ? 'demi-sœur' : 'demi-frère'} (même ${s.half})</span>`;
+  const rows = [...fam.siblings(p.id), { person: p, self: true }]
+    .sort((a, b) => (a.person.ordre ?? Infinity) - (b.person.ordre ?? Infinity))
+    .map((s) => (s.self ? self : html`<div class="l">${card(s.person, { extra: half(s) })}</div>`));
+  return html`<div class="nd">${columnLeft(rows)}<div class="lk"></div>${column(ps.map((x) => ascendantTree(x, false)))}</div>`;
 }
 
 /** Arbre descendant complet à partir d'une personne (onglet « Arbre complet »). */

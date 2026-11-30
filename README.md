@@ -3,6 +3,16 @@
 Site web statique qui affiche l'arbre de la famille à partir du classeur Excel.
 Il est hébergé gratuitement sur **GitHub Pages**, avec un nom de domaine **OVH**.
 
+Le site a trois onglets :
+
+- **Fiche et famille** : la fiche de la personne (naissance, décès, profession, partenaires, parents)
+  et son **arbre familial** centré sur elle : ses partenaires et descendants à gauche, elle-même au
+  milieu parmi ses frères et sœurs (du plus âgé au plus jeune), ses ascendants à droite. Les boutons
+  « +2 » déplient les petits-enfants. Sur téléphone, la fiche s'affiche en listes et le bouton
+  « Voir l'arbre familial » ouvre l'arbre en plein écran.
+- **Arbre complet** : tous les descendants d'un couple ancêtre (Alexandre et Zélia par défaut).
+- **Liste alphabétique** : toutes les personnes, avec filtre et tri.
+
 ---
 
 ## 1. À lire en premier : la confidentialité

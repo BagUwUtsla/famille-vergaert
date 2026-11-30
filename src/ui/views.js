@@ -1,6 +1,6 @@
 // Les écrans du site. Chaque fonction renvoie du HTML ; les événements sont délégués dans main.js.
 import { html } from './html.js';
-import { ascendantTree, avatar, card, descendantTree, familyBlocks, rowCard } from './components.js';
+import { avatar, descendantTree, familyTree, rowCard } from './components.js';
 import {
   accord, birthLine, cardSub, deathLine, fullName, nee, partnerSub, plural, sexWord, unionSentence, year,
 } from './format.js';
@@ -21,9 +21,6 @@ export function ficheDesktop(p, ctx) {
   const { pere, mere } = fam.parents(p.id);
   const fams = fam.families(p.id);
   const partners = fams.filter((f) => f.partner);
-  const sibs = fam.siblings(p.id);
-  const depth = fam.ancestorDepth(p.id);
-  const nbKids = fam.children(p.id).length;
   const death = deathLine(p);
 
   const parentLink = (x, role) => (x
@@ -52,22 +49,12 @@ export function ficheDesktop(p, ctx) {
     </div>
   </section>
 
-  <div class="two">
-    <section class="pan" aria-labelledby="h-asc">
-      <h2 class="h3" id="h-asc">Ascendants<small>${depth > 1 ? `${plural(depth, 'génération')} connue${depth > 1 ? 's' : ''}` : 'aucun parent renseigné'}</small></h2>
-      <div class="scroll" data-drag><div class="tree">${ascendantTree(fam.ancestorTree(p.id))}</div></div>
-    </section>
-    <section class="pan" aria-labelledby="h-desc">
-      <h2 class="h3" id="h-desc">${partners.length > 1 ? 'Partenaires' : partners.length ? 'Partenaire' : ''}${partners.length ? ' et descendants' : 'Descendants'}<small>${nbKids ? plural(nbKids, 'enfant') : 'aucun enfant renseigné'}</small></h2>
-      ${fams.length
-        ? html`<div class="scroll" data-drag><div class="tree fams">${familyBlocks(p, fam, expanded)}</div></div>`
-        : html`<p class="muted">Aucun partenaire ni enfant renseigné.</p>`}
-    </section>
-  </div>
-
-  <section class="pan sibs-pan" aria-labelledby="h-sib">
-    <h2 class="h3" id="h-sib">Frères et sœurs<small>${sibs.length ? `${sibs.length}, du plus âgé au plus jeune` : 'aucun renseigné'}</small></h2>
-    ${sibs.length > 0 && html`<div class="sibs">${sibs.map((s) => card(s.person, { extra: s.half && html`<span class="s tag">${siblingLabel(s)}</span>` }))}</div>`}
+  <section class="pan" aria-labelledby="h-tree">
+    <div class="tree-head">
+      <h2 class="h3" id="h-tree">Arbre familial</h2>
+      <p class="legend"><span><span aria-hidden="true">←</span> descendants</span><span>frères et sœurs au centre</span><span>ascendants <span aria-hidden="true">→</span></span></p>
+    </div>
+    <div class="scroll center" data-drag data-center><div class="tree">${familyTree(p, fam, expanded)}</div></div>
   </section>`;
 }
 
@@ -107,21 +94,22 @@ export function ficheMobile(p, ctx) {
     return rowCard(c, [cardSub(c), op && `avec ${op.prenom}`].filter(Boolean).join(' · '));
   }))}
 
-  ${depth > 1 && html`<a class="btn-outline" href="#/asc/${p.id}">Voir ses ascendants (${plural(depth, 'génération')})</a>`}`;
+  ${(depth > 1 || fams.length > 0) && html`<a class="btn-outline" href="#/famille/${p.id}">Voir l'arbre familial</a>`}`;
 }
 
-/* ---------- Ascendants en plein écran (téléphone) ---------- */
+/* ---------- Arbre familial en plein écran (téléphone) ---------- */
 
-export function ascendantsFull(p, ctx) {
-  const z = ctx.zoom.asc;
+export function familyFull(p, ctx) {
+  const z = ctx.zoom.famille;
   return html`
   <div class="full">
     <div class="full-bar">
       <a class="tab" href="#/p/${p.id}"><span aria-hidden="true">‹</span>&nbsp;Retour à la fiche</a>
-      ${zoomControls('asc', z)}
-      <h1 id="view-title" tabindex="-1" class="full-title">Ascendants de ${fullName(p)}</h1>
+      ${zoomControls('famille', z)}
+      <h1 id="view-title" tabindex="-1" class="full-title">Arbre familial de ${fullName(p)}</h1>
+      <p class="legend"><span>← descendants</span><span>ascendants →</span></p>
     </div>
-    <div class="scroll full-scroll" data-drag><div class="tree" data-zoomed="asc" style="zoom:${z}">${ascendantTree(ctx.fam.ancestorTree(p.id))}</div></div>
+    <div class="scroll full-scroll" data-drag data-center><div class="tree" data-zoomed="famille" style="zoom:${z}">${familyTree(p, ctx.fam, ctx.expanded)}</div></div>
   </div>`;
 }
 
@@ -188,47 +176,6 @@ export function liste(ctx) {
       </div>
     </div>
     <div id="list-items">${listItems(ctx)}</div>
-  </section>`;
-}
-
-/* ---------- Statistiques ---------- */
-
-export function stats(ctx) {
-  const { fam } = ctx;
-  const n = fam.persons.length;
-  const living = fam.persons.filter((p) => p.vivant).length;
-  const old = fam.oldest();
-  const count = (key) => {
-    const m = new Map();
-    for (const p of fam.persons) {
-      const v = key(p);
-      if (v) m.set(v, (m.get(v) ?? 0) + 1);
-    }
-    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr')).slice(0, 8);
-  };
-  const prenoms = count((p) => (p.prenom === 'Personne vivante' ? '' : p.prenom.split(/[\s-]/)[0]));
-  const noms = count((p) => p.nomNaissance || p.nom);
-  const bars = (rows) => {
-    const max = rows[0]?.[1] ?? 1;
-    return html`<ul class="bars">${rows.map(([k, v]) => html`<li><span class="bk">${k}</span><span class="bv"><span class="bf" style="width:${(v / max) * 100}%"></span></span><span class="bn">${v}</span></li>`)}</ul>`;
-  };
-  return html`
-  <section aria-labelledby="view-title">
-    <h1 id="view-title" class="h3 page-title" tabindex="-1">Statistiques</h1>
-    <div class="stats-grid">
-      <div class="pan tile"><p class="lbl">Personnes</p><p class="big-num">${n}</p></div>
-      <div class="pan tile"><p class="lbl">Générations</p><p class="big-num">${fam.generations()}</p></div>
-      <div class="pan tile"><p class="lbl">${old ? accord(old, 'Le plus ancien', 'La plus ancienne') : 'Le plus ancien'}</p>
-        ${old ? html`<p class="tile-name"><a href="#/p/${old.id}">${old.prenom} ${old.nomNaissance || old.nom}</a></p><p class="muted">${old.naissance ? `${accord(old, 'né', 'née')} ${year(old.naissance).replace(/^\d/, 'en $&')}` : ''}</p>` : html`<p class="muted">inconnu</p>`}
-      </div>
-      <div class="pan tile"><p class="lbl">Vivants et décédés</p>
-        <p class="big-num small-num">${living} <span class="muted">vivants</span> · ${n - living} <span class="muted">décédés</span></p>
-        <div class="split" role="img" aria-label="${living} vivants sur ${n}"><span style="width:${(living / n) * 100}%"></span></div>
-        <p class="hint">Sans date de décès et nés il y a moins de 100 ans (ou date inconnue).</p>
-      </div>
-      <div class="pan tile wide"><p class="lbl">Prénoms les plus fréquents</p>${bars(prenoms)}</div>
-      <div class="pan tile wide"><p class="lbl">Noms de famille (de naissance)</p>${bars(noms)}</div>
-    </div>
   </section>`;
 }
 

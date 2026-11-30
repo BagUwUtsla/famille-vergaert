@@ -12,7 +12,7 @@ import { accord, fullName, plural, year } from './ui/format.js';
 import { setupSearch } from './ui/search.js';
 import { enableDragScroll } from './ui/drag.js';
 import {
-  arbre, ascendantsFull, ficheDesktop, ficheMobile, liste, listItems, notFound, stats,
+  arbre, familyFull, ficheDesktop, ficheMobile, liste, listItems, notFound,
 } from './ui/views.js';
 
 const base = import.meta.env.BASE_URL;
@@ -26,7 +26,7 @@ const state = {
   route: { view: 'fiche', id: null },
   lastPerson: null,
   expanded: new Set(),
-  zoom: { asc: 1, arbre: 1 },
+  zoom: { famille: 1, arbre: 1 },
   list: { filter: '', sort: 'nom' },
 };
 
@@ -39,7 +39,6 @@ const TABS = [
   { key: 'fiche', label: 'Fiche et famille', short: 'Fiche et famille' },
   { key: 'arbre', label: 'Arbre complet', short: 'Arbre complet', href: '#/arbre' },
   { key: 'liste', label: 'Liste alphabétique', short: 'Liste', href: '#/liste' },
-  { key: 'stats', label: 'Statistiques', short: 'Statistiques', href: '#/stats' },
 ];
 
 function rebuildFamily() {
@@ -95,8 +94,8 @@ function parseRoute() {
   const [view, raw] = location.hash.replace(/^#\/?/, '').split('/');
   const id = raw ? decodeURIComponent(raw) : null;
   if (view === 'p') return { view: 'fiche', id };
-  if (view === 'asc') return { view: 'asc', id };
-  if (['arbre', 'liste', 'stats'].includes(view)) return { view, id };
+  if (view === 'famille' || view === 'asc') return { view: 'famille', id };
+  if (['arbre', 'liste'].includes(view)) return { view, id };
   return { view: 'fiche', id: null };
 }
 
@@ -107,11 +106,13 @@ function defaultPerson() {
 
 function route(navigated) {
   const r = parseRoute();
-  if ((r.view === 'fiche' || r.view === 'asc') && !r.id) r.id = state.lastPerson ?? defaultPerson();
-  if (r.view === 'fiche' && r.id !== state.lastPerson) state.expanded.clear();
-  if (r.view === 'fiche' || r.view === 'asc') state.lastPerson = r.id;
+  const personView = r.view === 'fiche' || r.view === 'famille';
+  if (personView && !r.id) r.id = state.lastPerson ?? defaultPerson();
+  if (personView && r.id !== state.lastPerson) state.expanded.clear();
+  if (personView) state.lastPerson = r.id;
   state.route = r;
   renderView();
+  centerSelected();
   if (navigated) {
     window.scrollTo(0, 0);
     app.querySelector('#view-title')?.focus({ preventScroll: true });
@@ -124,18 +125,17 @@ function renderView() {
   const main = app.querySelector('#main');
   let out;
   let title = '';
-  if (view === 'fiche' || view === 'asc') {
+  if (view === 'fiche' || view === 'famille') {
     const p = fam.get(id);
     if (!p) { out = notFound(id); title = 'Personne introuvable'; }
     else {
-      title = view === 'asc' ? `Ascendants de ${fullName(p)}` : fullName(p);
-      out = view === 'asc' ? ascendantsFull(p, ctx) : (mobile.matches ? ficheMobile : ficheDesktop)(p, ctx);
+      title = view === 'famille' ? `Arbre familial de ${fullName(p)}` : fullName(p);
+      out = view === 'famille' ? familyFull(p, ctx) : (mobile.matches ? ficheMobile : ficheDesktop)(p, ctx);
     }
   } else if (view === 'arbre') { out = arbre(id, ctx); title = 'Arbre complet'; }
-  else if (view === 'liste') { out = liste(ctx); title = 'Liste alphabétique'; }
-  else { out = stats(ctx); title = 'Statistiques'; }
+  else { out = liste(ctx); title = 'Liste alphabétique'; }
 
-  document.body.classList.toggle('is-full', view === 'asc');
+  document.body.classList.toggle('is-full', view === 'famille');
   document.body.dataset.view = view;
   main.innerHTML = out.toString();
   document.title = `${title} – ${state.data.titre}`;
@@ -143,20 +143,43 @@ function renderView() {
   for (const a of app.querySelectorAll('[data-tab]')) {
     const key = a.dataset.tab;
     if (key === 'fiche') a.href = `#/p/${state.lastPerson ?? defaultPerson()}`;
-    const current = key === view || (key === 'fiche' && view === 'asc');
+    const current = key === view || (key === 'fiche' && view === 'famille');
     if (current) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   main.querySelectorAll('[data-drag]').forEach(enableDragScroll);
 }
 
-/** Re-rendu en conservant défilement horizontal et focus (dépliage des enfants). */
+/** Fait défiler les arbres pour placer la personne sélectionnée au milieu de l'encart. */
+function centerSelected() {
+  for (const el of app.querySelectorAll('#main [data-center]')) {
+    const sel = el.querySelector('.sel');
+    if (!sel) continue;
+    const box = el.getBoundingClientRect();
+    const r = sel.getBoundingClientRect();
+    el.scrollLeft += r.left + r.width / 2 - (box.left + box.width / 2);
+    el.scrollTop += r.top + r.height / 2 - (box.top + box.height / 2);
+  }
+}
+
+/**
+ * Re-rendu après dépliage : le bouton cliqué reste au même endroit de l'écran
+ * (les petits-enfants s'ajoutent à gauche et décaleraient sinon tout l'arbre), et garde le focus.
+ */
 function rerenderKeeping(focusSelector) {
   const scrolls = [...app.querySelectorAll('#main [data-drag]')].map((el) => [el.scrollLeft, el.scrollTop]);
+  const before = app.querySelector(focusSelector)?.getBoundingClientRect();
   renderView();
   app.querySelectorAll('#main [data-drag]').forEach((el, i) => {
     if (scrolls[i]) [el.scrollLeft, el.scrollTop] = scrolls[i];
   });
-  app.querySelector(focusSelector)?.focus({ preventScroll: true });
+  const target = app.querySelector(focusSelector);
+  const after = target?.getBoundingClientRect();
+  const scroller = target?.closest('[data-drag]');
+  if (before && after && scroller) {
+    scroller.scrollLeft += after.left - before.left;
+    scroller.scrollTop += after.top - before.top;
+  }
+  target?.focus({ preventScroll: true });
 }
 
 function bindMain(main) {
@@ -210,7 +233,7 @@ async function start() {
   renderShell();
   route(false);
   addEventListener('hashchange', () => route(true));
-  mobile.addEventListener('change', () => { if (state.route.view === 'fiche') renderView(); });
+  mobile.addEventListener('change', () => { if (state.route.view === 'fiche') { renderView(); centerSelected(); } });
 }
 
 start();

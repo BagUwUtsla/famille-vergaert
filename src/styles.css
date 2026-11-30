@@ -107,13 +107,6 @@ main:focus { outline: none; }
 .hero-col { flex: 1 1 220px; font-size: 17px; line-height: 1.55; }
 .partner-line + .partner-line { margin-top: 8px; }
 
-/* Ascendants | descendants */
-.two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
-.two > .pan { min-width: 0; }
-@media (min-width: 1024px) {
-  .two { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
-}
-
 /* ---------- Arbre (flexbox imbriqué, crochets en dégradés) ---------- */
 .scroll { overflow-x: auto; padding-bottom: 6px; }
 .scroll[data-drag] { cursor: grab; }
@@ -148,8 +141,33 @@ a.c:hover .n { text-decoration: underline; text-decoration-thickness: 1px; }
 .bm { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat, linear-gradient(var(--line), var(--line)) left top / 2px 100% no-repeat; }
 .bs { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat; }
 
+/* Crochets miroirs (trait vertical à droite) : descendants et fratrie, qui se rejoignent vers la droite */
+.pc-r { align-items: flex-end; }
+.rt, .rb, .rm, .rs { flex: 0 0 auto; width: var(--bracket); }
+.rt { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat, linear-gradient(var(--line), var(--line)) right bottom / 2px 50% no-repeat; }
+.rb { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat, linear-gradient(var(--line), var(--line)) right top / 2px 50% no-repeat; }
+.rm { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat, linear-gradient(var(--line), var(--line)) right top / 2px 100% no-repeat; }
+.rs { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat; }
+
+/* Trait d'union entre le partenaire et la personne, légendé au-dessus et au-dessous */
+.ulk {
+  flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  min-width: 128px; padding: 0 8px; text-align: center; font-size: 13px; line-height: 1.25; color: var(--muted); white-space: nowrap;
+  background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat;
+}
+.ulk.ended { background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 11px) left 50% / 100% 2px no-repeat; }
+.ulk span:empty::before { content: '\00a0'; }
+.c.dashed { border-style: dashed; }
+
+/* Encart « Arbre familial » : arbre centré, légende des côtés */
+.tree-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; margin-bottom: 10px; }
+.tree-head .h3 { margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: 14px; color: var(--muted); }
+.full-bar .legend { flex: 1 1 100%; justify-content: space-between; margin-top: -4px; }
+.scroll.center { display: flex; }
+.scroll.center > .tree { margin-inline: auto; }
+
 /* Couple et mention d'union */
-.fams { display: inline-flex; flex-direction: column; gap: 22px; }
 .cpl { display: flex; flex-direction: column; align-items: flex-start; }
 .um { margin: 4px 0 4px 14px; padding-left: 10px; border-left: 2px solid var(--line); font-size: 13px; color: var(--muted); line-height: 1.5; }
 .cpl > .um:first-child { margin-top: 0; }
@@ -161,9 +179,6 @@ a.c:hover .n { text-decoration: underline; text-decoration-thickness: 1px; }
   background: var(--paper); color: var(--accent); font: 600 15px var(--sans); cursor: pointer;
 }
 .exp:hover { border-color: var(--accent); }
-
-.sibs { display: flex; flex-wrap: wrap; gap: 12px; }
-.sibs .c { width: 230px; }
 
 /* ---------- Arbre complet ---------- */
 .bar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 8px; }
@@ -206,25 +221,7 @@ a.c:hover .n { text-decoration: underline; text-decoration-thickness: 1px; }
 .ms { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
 .go { color: var(--accent); font-size: 22px; line-height: 1; }
 
-/* ---------- Statistiques ---------- */
-.page-title { margin-top: 18px; }
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
-.stats-grid .pan { margin: 0; }
-.tile.wide { grid-column: span 2; }
-.big-num { font-family: var(--serif); font-weight: 600; font-size: 40px; line-height: 1.1; color: var(--accent); margin-top: 6px; }
-.small-num { font-size: 24px; color: var(--ink); }
-.small-num .muted { font-family: var(--sans); font-weight: 400; font-size: 16px; }
-.tile-name { font-family: var(--serif); font-weight: 600; font-size: 22px; margin-top: 6px; }
-.split { height: 12px; margin-top: 10px; border-radius: 6px; background: var(--tint); overflow: hidden; }
-.split span { display: block; height: 100%; background: var(--accent); }
-.bars { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
-.bars li { display: grid; grid-template-columns: minmax(90px, 160px) 1fr 3ch; gap: 10px; align-items: center; }
-.bk { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bv { height: 12px; border-radius: 6px; background: var(--tint); overflow: hidden; }
-.bf { display: block; height: 100%; background: var(--accent); }
-.bn { text-align: right; font-variant-numeric: tabular-nums; }
-
-/* ---------- Ascendants en plein écran ---------- */
+/* ---------- Arbre familial en plein écran ---------- */
 body.is-full .top, body.is-full .tabs { display: none; }
 body.is-full main { padding: 0; }
 .full { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
@@ -271,7 +268,6 @@ body.is-full main { padding: 0; }
 
   .pan { padding: 16px; }
   .field, .field input, .field select { width: 100%; }
-  .tile.wide { grid-column: auto; }
   .scroll.big { max-height: none; height: 65vh; }
 }
 
