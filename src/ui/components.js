@@ -90,17 +90,13 @@ const partnerCard = (f) => card(f.partner, { cls: separated(f) ? 'partner dashed
 
 /**
  * Une personne et sa famille, à gauche de l'arbre : elle et son ou ses partenaires empilés,
- * leurs enfants plus à gauche. Les enfants d'un descendant sont dépliés automatiquement tant que
- * `level` < ctx.autoDepth (même nombre de générations à l'écran) ; le badge inverse ce choix.
+ * leurs enfants plus à gauche. Les enfants d'un descendant sont affichés tant que
+ * `level` < ctx.autoDepth (même nombre de générations à l'écran).
  */
 function familyUnit(p, ctx, level, path, { sel = false, pos = null } = {}) {
   const fams = path.has(p.id) ? [] : ctx.fam.families(p.id);
-  const nbKids = ctx.fam.children(p.id).length;
-  const open = sel || (nbKids > 0 && !path.has(p.id) && (level < ctx.autoDepth) !== ctx.toggled.has(p.id));
-  const btn = !sel && nbKids > 0
-    ? html`<button class="exp" type="button" data-toggle="${p.id}" aria-expanded="${String(open)}" aria-label="${open ? 'Masquer' : 'Afficher'} les descendants de ${fullName(p)}">${open ? '−' : `+${nbKids}`}</button>`
-    : '';
-  const head = html`<div class="cw">${card(p, { sel })}${btn}</div>`;
+  const open = sel || (!path.has(p.id) && level < ctx.autoDepth);
+  const head = card(p, { sel });
   const next = new Set(path).add(p.id);
   const kidsOf = (f) => (open && f.children.length
     ? siblingColumn(f.children.map((c, i, all) => familyUnit(c, ctx, level + 1, next, { pos: place(i, all.length) })))
@@ -133,8 +129,8 @@ function familyUnit(p, ctx, level, path, { sel = false, pos = null } = {}) {
  * Les descendants sont dépliés pour que l'arbre montre toujours `generations` générations
  * (par défaut, toutes celles de la famille), où que l'on soit.
  */
-export function familyTree(p, fam, toggled, generations = fam.generations()) {
-  const ctx = { fam, toggled, autoDepth: generations - fam.ancestorDepth(p.id) };
+export function familyTree(p, fam, generations = fam.generations()) {
+  const ctx = { fam, autoDepth: generations - fam.ancestorDepth(p.id) };
   const t = fam.ancestorTree(p.id);
   const ps = [t.pere, t.mere].filter(Boolean);
   if (!ps.length) return familyUnit(p, ctx, 0, new Set(), { sel: true });

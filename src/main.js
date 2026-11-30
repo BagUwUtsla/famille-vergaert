@@ -25,7 +25,6 @@ const state = {
   priv: false,
   route: { view: 'fiche', id: null },
   lastPerson: null,
-  expanded: new Set(),
   zoom: { famille: 1, arbre: 1 },
   list: { filter: '', sort: 'nom' },
 };
@@ -108,7 +107,6 @@ function route(navigated) {
   const r = parseRoute();
   const personView = r.view === 'fiche' || r.view === 'famille';
   if (personView && !r.id) r.id = state.lastPerson ?? defaultPerson();
-  if (personView && r.id !== state.lastPerson) state.expanded.clear();
   if (personView) state.lastPerson = r.id;
   state.route = r;
   renderView();
@@ -121,7 +119,7 @@ function route(navigated) {
 
 function renderView() {
   const { fam, route: { view, id } } = state;
-  const ctx = { fam, base, expanded: state.expanded, zoom: state.zoom, list: state.list };
+  const ctx = { fam, base, zoom: state.zoom, list: state.list };
   const main = app.querySelector('#main');
   let out;
   let title = '';
@@ -161,36 +159,11 @@ function centerSelected() {
   }
 }
 
-/**
- * Re-rendu après dépliage : le bouton cliqué reste au même endroit de l'écran
- * (les petits-enfants s'ajoutent à gauche et décaleraient sinon tout l'arbre), et garde le focus.
- */
-function rerenderKeeping(focusSelector) {
-  const scrolls = [...app.querySelectorAll('#main [data-drag]')].map((el) => [el.scrollLeft, el.scrollTop]);
-  const before = app.querySelector(focusSelector)?.getBoundingClientRect();
-  renderView();
-  app.querySelectorAll('#main [data-drag]').forEach((el, i) => {
-    if (scrolls[i]) [el.scrollLeft, el.scrollTop] = scrolls[i];
-  });
-  const target = app.querySelector(focusSelector);
-  const after = target?.getBoundingClientRect();
-  const scroller = target?.closest('[data-drag]');
-  if (before && after && scroller) {
-    scroller.scrollLeft += after.left - before.left;
-    scroller.scrollTop += after.top - before.top;
-  }
-  target?.focus({ preventScroll: true });
-}
-
 function bindMain(main) {
   main.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-toggle], [data-zoom], [data-sort]');
+    const t = e.target.closest('[data-zoom], [data-sort]');
     if (!t) return;
-    if (t.dataset.toggle) {
-      const id = t.dataset.toggle;
-      if (state.expanded.has(id)) state.expanded.delete(id); else state.expanded.add(id);
-      rerenderKeeping(`[data-toggle="${id}"]`);
-    } else if (t.dataset.zoom) {
+    if (t.dataset.zoom) {
       const key = t.dataset.key;
       const step = t.dataset.zoom === '+' ? 0.15 : -0.15;
       state.zoom[key] = Math.min(2, Math.max(0.4, Math.round((state.zoom[key] + step) * 100) / 100));

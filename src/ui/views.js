@@ -17,7 +17,7 @@ const zoomControls = (key, z) => html`
 /* ---------- Fiche et famille : ordinateur et tablette ---------- */
 
 export function ficheDesktop(p, ctx) {
-  const { fam, base, expanded } = ctx;
+  const { fam, base } = ctx;
   const death = deathLine(p);
   // Partenaires et parents se lisent dans l'arbre ; seuls la date, le lieu et le statut des unions
   // n'y figurent pas : une ligne par union renseignée (avec le prénom s'il y en a plusieurs).
@@ -50,7 +50,7 @@ export function ficheDesktop(p, ctx) {
       <h2 class="h3" id="h-tree">Arbre familial</h2>
       <p class="legend"><span><span aria-hidden="true">←</span> descendants</span><span>frères et sœurs au centre</span><span>ascendants <span aria-hidden="true">→</span></span></p>
     </div>
-    <div class="scroll center" data-drag data-center><div class="tree">${familyTree(p, fam, expanded)}</div></div>
+    <div class="scroll center" data-drag data-center><div class="tree">${familyTree(p, fam)}</div></div>
   </section>`;
 }
 
@@ -105,7 +105,7 @@ export function familyFull(p, ctx) {
       <h1 id="view-title" tabindex="-1" class="full-title">Arbre familial de ${fullName(p)}</h1>
       <p class="legend"><span>← descendants</span><span>ascendants →</span></p>
     </div>
-    <div class="scroll full-scroll" data-drag data-center><div class="tree" data-zoomed="famille" style="zoom:${z}">${familyTree(p, ctx.fam, ctx.expanded)}</div></div>
+    <div class="scroll full-scroll" data-drag data-center><div class="tree" data-zoomed="famille" style="zoom:${z}">${familyTree(p, ctx.fam)}</div></div>
   </div>`;
 }
 
