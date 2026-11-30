@@ -8,8 +8,8 @@ Le site a trois onglets :
 - **Fiche et famille** : la fiche de la personne (naissance, décès, profession, partenaires, parents)
   et son **arbre familial** centré sur elle : ses partenaires et descendants à gauche, elle-même au
   milieu parmi ses frères et sœurs (du plus âgé au plus jeune), ses ascendants à droite. Les
-  couples sont empilés (la personne, puis son partenaire juste en dessous, en pointillés si l'union
-  est terminée) ; le trait venant des parents n'atteint que leur enfant, et les enfants du couple
+  couples sont empilés (la personne, puis son partenaire juste en dessous, en pointillés en cas de
+  divorce ou de séparation, pas de veuvage) ; le trait venant des parents n'atteint que leur enfant, et les enfants du couple
   partent du crochet qui relie les deux partenaires. Le détail des
   unions (date, lieu, statut) est dans le bandeau de la fiche.
   L'arbre montre **toujours le même nombre de générations** (toutes celles de la famille) : moins

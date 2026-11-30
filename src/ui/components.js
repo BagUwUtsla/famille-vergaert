@@ -84,7 +84,9 @@ function unitColumn(rows, { pos, joinLeft = false, equal = true }) {
 const siblingColumn = (units) => html`<div class="pc pc-r">${units}</div>`;
 const place = (i, n) => ({ first: i === 0, last: i === n - 1 });
 
-const partnerCard = (f) => card(f.partner, { cls: f.ended ? 'partner dashed' : 'partner' });
+/** Pointillés réservés aux couples séparés (divorce, séparation), pas au veuvage. */
+const separated = (f) => ['divorce', 'séparation'].includes(f.union?.statut);
+const partnerCard = (f) => card(f.partner, { cls: separated(f) ? 'partner dashed' : 'partner' });
 
 /**
  * Une personne et sa famille, à gauche de l'arbre : elle et son ou ses partenaires empilés,
@@ -157,14 +159,14 @@ export function descendantTree(p, fam, seen = new Set()) {
     const f = fams[0];
     const [a, b] = f?.partner && f.partner.sexe === 'M' && p.sexe !== 'M' ? [f.partner, p] : [p, f?.partner];
     const box = f?.partner
-      ? html`<div class="cpl${f.ended ? ' ended' : ''}">${card(a)}${unionMention(f, p)}${card(b, { cls: 'partner' })}</div>`
+      ? html`<div class="cpl${separated(f) ? ' ended' : ''}">${card(a)}${unionMention(f, p)}${card(b, { cls: 'partner' })}</div>`
       : card(p);
     if (!f || !f.children.length) return html`<div class="l">${box}</div>`;
     return html`<div class="nd">${box}<div class="lk"></div>${kids(f)}</div>`;
   }
 
   const rows = fams.map((f) => {
-    const box = html`<div class="cpl${f.ended ? ' ended' : ''}">${unionMention(f, p)}${f.partner && card(f.partner, { cls: 'partner' })}</div>`;
+    const box = html`<div class="cpl${separated(f) ? ' ended' : ''}">${unionMention(f, p)}${f.partner && card(f.partner, { cls: 'partner' })}</div>`;
     if (!f.children.length) return html`<div class="l">${box}</div>`;
     return html`<div class="nd">${box}<div class="lk"></div>${kids(f)}</div>`;
   });
