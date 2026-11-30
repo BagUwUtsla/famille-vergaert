@@ -24,8 +24,9 @@ export function ficheDesktop(p, ctx) {
   const unions = fam.families(p.id).filter((f) => f.union);
   const unionFacts = unions.map((f) => {
     const text = unionSentence(f, p);
+    if (text === 'Union (détails non renseignés)') return '';
     return unions.length > 1 && f.partner ? `Avec ${f.partner.prenom} : ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text;
-  });
+  }).filter(Boolean);
 
   return html`
   <section class="pan hero" aria-labelledby="view-title">

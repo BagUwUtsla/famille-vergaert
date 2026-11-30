@@ -58,7 +58,9 @@ export function unionStatus(fam, self, { short = false } = {}) {
     case 'séparation': return `séparés${when}`;
     case 'veuvage': {
       const partnerDead = fam.partner && (fam.partner.deces || !fam.partner.vivant);
-      if (short || self.deces || !partnerDead) return 'veuvage';
+      if (short) return 'veuvage';
+      if (self.deces || !self.vivant) return ''; // pas de « veuvage » dans la fiche d'une personne décédée
+      if (!partnerDead) return 'veuvage';
       return accord(self, 'veuf', 'veuve') + (when && ` depuis${when}`);
     }
     case 'en cours': return short ? 'en cours' : 'union en cours';
