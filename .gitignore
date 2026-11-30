@@ -1,0 +1,31 @@
+# Données familiales complètes : ne JAMAIS publier
+personnes.csv
+unions.csv
+*.csv
+*.xlsx
+*.xls
+*.ods
+~$*
+photos/
+data/
+public/data.json
+public/photos/
+rapport-donnees.md
+
+# Fichiers de travail contenant des données personnelles
+PROMPT_CLAUDE_CODE.md
+design/
+
+# Builds et dépendances
+node_modules/
+dist/
+dist-full/
+.vite/
+.cache/
+
+# Système
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*

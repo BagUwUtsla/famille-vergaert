@@ -1,0 +1,24 @@
+{
+  "name": "famille-vergaert",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/data.mjs",
+    "check": "node scripts/check.mjs",
+    "dev": "vite --open",
+    "build:full": "vite build --mode full",
+    "build:public": "vite build --mode public && node scripts/leak-test.mjs",
+    "preview": "vite preview --open",
+    "test": "vitest run",
+    "deploy": "npm run build:public && gh-pages -d dist --nojekyll -m \"Mise à jour du site\""
+  },
+  "devDependencies": {
+    "@fontsource/fraunces": "^5.3.0",
+    "@fontsource/source-sans-3": "^5.3.1",
+    "gh-pages": "^6.3.0",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
