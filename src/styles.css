@@ -143,26 +143,15 @@ a.c:hover .n { text-decoration: underline; text-decoration-thickness: 1px; }
 
 /* Crochets miroirs (trait vertical à droite) : descendants et fratrie, qui se rejoignent vers la droite */
 .pc-r { align-items: flex-end; }
+/* Couple empilé : membres rapprochés, couples voisins mieux séparés */
+.cpc { padding-block: 5px; }
+.cpc > .pr > .l { padding: 3px 0; }
 .rt, .rb, .rm, .rs { flex: 0 0 auto; width: var(--bracket); }
 .rt { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat, linear-gradient(var(--line), var(--line)) right bottom / 2px 50% no-repeat; }
 .rb { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat, linear-gradient(var(--line), var(--line)) right top / 2px 50% no-repeat; }
 .rm { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat, linear-gradient(var(--line), var(--line)) right top / 2px 100% no-repeat; }
 .rs { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat; }
 
-/* Mention d'union posée sur le trait qui mène aux enfants */
-.ulk {
-  flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 8px;
-  min-width: 112px; padding: 0 8px; text-align: center; font-size: 13px; line-height: 1.25; color: var(--muted); white-space: nowrap;
-  background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat;
-}
-.ulk.ended { background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 11px) left 50% / 100% 2px no-repeat; }
-.ulk.bare { background: none; gap: 2px; text-align: right; padding-left: 0; }
-.ulk span:empty::before { content: '\00a0'; }
-.ulk.bare span:empty { display: none; }
-
-/* Double trait court entre deux partenaires (═) */
-.dbl { flex: 0 0 auto; width: 20px; height: 8px; border-block: 2px solid var(--line); }
-.dbl.ended { border-block-style: dashed; }
 .c.dashed { border-style: dashed; }
 
 /* Encart « Arbre familial » : arbre centré, légende des côtés */

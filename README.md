@@ -7,9 +7,10 @@ Le site a trois onglets :
 
 - **Fiche et famille** : la fiche de la personne (naissance, décès, profession, partenaires, parents)
   et son **arbre familial** centré sur elle : ses partenaires et descendants à gauche, elle-même au
-  milieu parmi ses frères et sœurs (du plus âgé au plus jeune), ses ascendants à droite. Le
-  partenaire est collé à la personne par un double trait (═, en pointillés si l'union est
-  terminée) ; la mention d'union est écrite sur le trait qui mène aux enfants.
+  milieu parmi ses frères et sœurs (du plus âgé au plus jeune), ses ascendants à droite. Les
+  couples sont empilés (la personne, puis son partenaire juste en dessous, en pointillés si l'union
+  est terminée) et reliés par un crochet ; les enfants partent du milieu du couple. Le détail des
+  unions (date, lieu, statut) est dans le bandeau de la fiche.
   L'arbre montre **toujours le même nombre de générations** (toutes celles de la famille) : moins
   une personne a d'ascendants connus, plus ses descendants sont dépliés. Les badges « +2 » / « − »
   dans le coin des cartes déplient ou replient une branche. Sur téléphone, la fiche s'affiche en
