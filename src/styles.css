@@ -141,17 +141,22 @@ a.c:hover .n { text-decoration: underline; text-decoration-thickness: 1px; }
 .bm { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat, linear-gradient(var(--line), var(--line)) left top / 2px 100% no-repeat; }
 .bs { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat; }
 
-/* Crochets miroirs (trait vertical à droite) : descendants et fratrie, qui se rejoignent vers la droite */
 .pc-r { align-items: flex-end; }
-/* Couple empilé : membres rapprochés, couples voisins mieux séparés */
-.cpc { padding-block: 5px; }
-.cpc > .pr > .l { padding: 3px 0; }
-.rt, .rb, .rm, .rs { flex: 0 0 auto; width: var(--bracket); }
-.rt { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat, linear-gradient(var(--line), var(--line)) right bottom / 2px 50% no-repeat; }
-.rb { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat, linear-gradient(var(--line), var(--line)) right top / 2px 50% no-repeat; }
-.rm { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat, linear-gradient(var(--line), var(--line)) right top / 2px 100% no-repeat; }
-.rs { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat; }
 
+/* Bloc personne + partenaire(s) : le trait des parents n'atteint que la personne (segments .sp) */
+.cpc { display: flex; flex-direction: column; align-self: stretch; }
+.cpc > .fill { flex: 1 0 5px; display: flex; justify-content: flex-end; }
+.cpg { display: grid; grid-auto-rows: 1fr; }
+.cpf { display: flex; flex-direction: column; }
+.cpg > .pr, .cpf > .pr { justify-content: flex-end; }
+.cpc .pr > .l { padding: 3px 0; }
+.sp {
+  flex: 0 0 auto; align-self: stretch; width: var(--bracket);
+  background: var(--st, none), var(--up, none), var(--dn, none);
+}
+.sp.st { --st: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat; }
+.sp.up { --up: linear-gradient(var(--line), var(--line)) right top / 2px 50% no-repeat; }
+.sp.dn { --dn: linear-gradient(var(--line), var(--line)) right bottom / 2px 50% no-repeat; }
 .c.dashed { border-style: dashed; }
 
 /* Encart « Arbre familial » : arbre centré, légende des côtés */

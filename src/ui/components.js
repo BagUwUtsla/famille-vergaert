@@ -43,19 +43,46 @@ const unionMention = (f, self) => {
 
 /* ---------- Arbre familial de la fiche : descendants ← personne et fratrie → ascendants ---------- */
 
-/** Crochet miroir (trait vertical à droite) pour les colonnes qui se rejoignent vers la droite. */
-const bkR = (i, n) => (n === 1 ? 'rs' : i === 0 ? 'rt' : i === n - 1 ? 'rb' : 'rm');
-const columnLeft = (nodes) => html`<div class="pc pc-r">${nodes.map((n, i) => html`<div class="pr">${n}<div class="${bkR(i, nodes.length)}"></div></div>`)}</div>`;
+/**
+ * Segment du trait qui relie des frères et sœurs à leurs parents (à droite de chaque carte) :
+ * `st` petit trait horizontal vers la carte, `up` / `dn` moitié haute / basse du trait vertical.
+ */
+const seg = (st, up, dn) => html`<div class="sp${st ? ' st' : ''}${up ? ' up' : ''}${dn ? ' dn' : ''}"></div>`;
 
 /**
- * Colonne d'un couple : la personne en haut, son ou ses partenaires dessous, joints à droite par
- * un crochet (comme les parents dans l'arbre des ascendants). `joinLeft` : crochet aussi à gauche,
- * d'où partent les enfants du couple. `rows` : HTML de chaque ligne (carte, ou nœud avec enfants).
+ * Bloc d'une personne et de son ou ses partenaires, empilés (la personne en haut).
+ * Le trait venant des parents n'atteint que la personne : les partenaires sont seulement
+ * longés par le trait vertical quand il continue vers les frères et sœurs suivants.
+ * `pos` : place dans la fratrie ({ first, last }), ou null s'il n'y a pas de parents à relier.
+ * `joinLeft` : crochet à gauche reliant le couple, d'où partent ses enfants.
+ * `equal` : lignes de même hauteur, pour que le milieu du bloc tombe pile entre les cartes.
  */
-function coupleColumn(rows, joinLeft, joinRight = true) {
-  const n = rows.length;
-  return html`<div class="pc pc-r cpc">${rows.map((r, i) => html`<div class="pr">${joinLeft && html`<div class="${bk(i, n)}"></div>`}${r}${joinRight && html`<div class="${bkR(i, n)}"></div>`}</div>`)}</div>`;
+function unitColumn(rows, { pos, joinLeft = false, equal = true }) {
+  const k = rows.length;
+  const only = pos && pos.first && pos.last;
+  const mid = (k - 1) / 2;
+  const piece = (i) => {
+    if (!pos) return '';
+    if (only) {
+      // Enfant unique : le trait descend de la personne jusqu'au milieu du bloc, d'où part le lien vers les parents.
+      if (i === 0) return seg(true, false, k > 1);
+      if (i < mid) return seg(false, true, true);
+      return seg(false, i === mid, false);
+    }
+    if (i === 0) return seg(true, !pos.first, !pos.last);
+    return seg(false, !pos.last, !pos.last); // segment vide si besoin : garde les cartes alignées
+  };
+  const through = pos && !only;
+  return html`<div class="cpc">
+    <div class="fill">${through && !pos.first && seg(false, true, true)}</div>
+    <div class="${equal ? 'cpg' : 'cpf'}">${rows.map((r, i) => html`<div class="pr">${joinLeft && html`<div class="${bk(i, k)}"></div>`}${r}${piece(i)}</div>`)}</div>
+    <div class="fill">${through && !pos.last && seg(false, true, true)}</div>
+  </div>`;
 }
+
+/** Colonne de frères et sœurs (chacun avec sa famille), reliés à droite vers leurs parents. */
+const siblingColumn = (units) => html`<div class="pc pc-r">${units}</div>`;
+const place = (i, n) => ({ first: i === 0, last: i === n - 1 });
 
 const partnerCard = (f) => card(f.partner, { cls: f.ended ? 'partner dashed' : 'partner' });
 
@@ -64,7 +91,7 @@ const partnerCard = (f) => card(f.partner, { cls: f.ended ? 'partner dashed' : '
  * leurs enfants plus à gauche. Les enfants d'un descendant sont dépliés automatiquement tant que
  * `level` < ctx.autoDepth (même nombre de générations à l'écran) ; le badge inverse ce choix.
  */
-function familyUnit(p, ctx, level, path, sel = false, joinRight = true) {
+function familyUnit(p, ctx, level, path, { sel = false, pos = null } = {}) {
   const fams = path.has(p.id) ? [] : ctx.fam.families(p.id);
   const nbKids = ctx.fam.children(p.id).length;
   const open = sel || (nbKids > 0 && !path.has(p.id) && (level < ctx.autoDepth) !== ctx.toggled.has(p.id));
@@ -74,7 +101,7 @@ function familyUnit(p, ctx, level, path, sel = false, joinRight = true) {
   const head = html`<div class="cw">${card(p, { sel })}${btn}</div>`;
   const next = new Set(path).add(p.id);
   const kidsOf = (f) => (open && f.children.length
-    ? columnLeft(f.children.map((c) => familyUnit(c, ctx, level + 1, next)))
+    ? siblingColumn(f.children.map((c, i, all) => familyUnit(c, ctx, level + 1, next, { pos: place(i, all.length) })))
     : null);
   const leaf = (x) => html`<div class="l">${x}</div>`;
 
@@ -83,7 +110,7 @@ function familyUnit(p, ctx, level, path, sel = false, joinRight = true) {
     const f = fams[0];
     const rows = f?.partner ? [leaf(head), leaf(partnerCard(f))] : [leaf(head)];
     const kids = f && kidsOf(f);
-    const col = coupleColumn(rows, !!kids, joinRight);
+    const col = unitColumn(rows, { pos, joinLeft: !!kids });
     return kids ? html`<div class="nd">${kids}<div class="lk"></div>${col}</div>` : col;
   }
 
@@ -95,7 +122,7 @@ function familyUnit(p, ctx, level, path, sel = false, joinRight = true) {
   };
   const unknown = fams.find((f) => !f.partner);
   const rows = [withKids(head, unknown), ...fams.filter((f) => f.partner).map((f) => withKids(partnerCard(f), f))];
-  return coupleColumn(rows, false, joinRight);
+  return unitColumn(rows, { pos, equal: false });
 }
 
 /**
@@ -108,14 +135,15 @@ export function familyTree(p, fam, toggled, generations = fam.generations()) {
   const ctx = { fam, toggled, autoDepth: generations - fam.ancestorDepth(p.id) };
   const t = fam.ancestorTree(p.id);
   const ps = [t.pere, t.mere].filter(Boolean);
-  const self = familyUnit(p, ctx, 0, new Set(), true, ps.length > 0);
-  if (!ps.length) return self;
+  if (!ps.length) return familyUnit(p, ctx, 0, new Set(), { sel: true });
 
   const half = (s) => s.half && html`<span class="s tag">${s.person.sexe === 'F' ? 'demi-sœur' : 'demi-frère'} (même ${s.half})</span>`;
-  const rows = [...fam.siblings(p.id), { person: p, self: true }]
-    .sort((a, b) => (a.person.ordre ?? Infinity) - (b.person.ordre ?? Infinity))
-    .map((s) => (s.self ? self : html`<div class="l">${card(s.person, { extra: half(s) })}</div>`));
-  return html`<div class="nd">${columnLeft(rows)}<div class="lk"></div>${column(ps.map((x) => ascendantTree(x, false)))}</div>`;
+  const all = [...fam.siblings(p.id), { person: p, self: true }]
+    .sort((a, b) => (a.person.ordre ?? Infinity) - (b.person.ordre ?? Infinity));
+  const units = all.map((s, i) => (s.self
+    ? familyUnit(p, ctx, 0, new Set(), { sel: true, pos: place(i, all.length) })
+    : unitColumn([html`<div class="l">${card(s.person, { extra: half(s) })}</div>`], { pos: place(i, all.length) })));
+  return html`<div class="nd">${siblingColumn(units)}<div class="lk"></div>${column(ps.map((x) => ascendantTree(x, false)))}</div>`;
 }
 
 /** Arbre descendant complet à partir d'une personne (onglet « Arbre complet »). */
