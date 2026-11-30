@@ -64,7 +64,7 @@ function renderShell() {
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="q-list">
         <ul id="q-list" class="sugg" role="listbox" aria-label="Suggestions" hidden></ul>
       </div>
-      ${!data.public && html`<button id="priv" class="tab" type="button" aria-pressed="${state.priv}">Mode privé : ${state.priv ? 'activé' : 'désactivé'}</button>`}
+      ${!data.public && html`<button id="priv" class="tab" type="button" aria-pressed="${String(state.priv)}">Mode privé : ${state.priv ? 'activé' : 'désactivé'}</button>`}
     </div>
   </header>
   <nav class="tabs" aria-label="Sections du site">

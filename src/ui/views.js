@@ -171,8 +171,8 @@ export function liste(ctx) {
         <input id="list-filter" type="search" value="${list.filter}" placeholder="Prénom ou nom…" autocomplete="off">
       </label>
       <div class="seg" role="group" aria-label="Trier par">
-        <button type="button" class="tab" data-sort="nom" aria-pressed="${list.sort === 'nom'}">Nom</button>
-        <button type="button" class="tab" data-sort="annee" aria-pressed="${list.sort === 'annee'}">Année de naissance</button>
+        <button type="button" class="tab" data-sort="nom" aria-pressed="${String(list.sort === 'nom')}">Nom</button>
+        <button type="button" class="tab" data-sort="annee" aria-pressed="${String(list.sort === 'annee')}">Année de naissance</button>
       </div>
     </div>
     <div id="list-items">${listItems(ctx)}</div>

@@ -47,39 +47,63 @@ const unionMention = (f, self) => {
 const bkR = (i, n) => (n === 1 ? 'rs' : i === 0 ? 'rt' : i === n - 1 ? 'rb' : 'rm');
 const columnLeft = (nodes) => html`<div class="pc pc-r">${nodes.map((n, i) => html`<div class="pr">${n}<div class="${bkR(i, nodes.length)}"></div></div>`)}</div>`;
 
-/** Enfant (côté gauche), avec bouton pour déplier ses propres enfants encore plus à gauche. */
-function kidNode(c, fam, expanded, path) {
-  const gk = fam.children(c.id);
-  const open = gk.length > 0 && expanded.has(c.id) && !path.has(c.id);
-  const btn = gk.length
-    ? html`<button class="exp" type="button" data-toggle="${c.id}" aria-expanded="${open}" aria-label="${open ? 'Masquer' : 'Afficher'} les enfants de ${fullName(c)}">${open ? '−' : `+${gk.length}`}</button>`
-    : '';
-  const head = html`<div class="cw">${btn}${card(c)}</div>`;
-  if (!open) return html`<div class="l">${head}</div>`;
-  const next = new Set(path).add(c.id);
-  return html`<div class="nd">${columnLeft(gk.map((k) => kidNode(k, fam, expanded, next)))}<div class="lk"></div>${head}</div>`;
+/** Double trait court entre deux partenaires (symbole du couple). */
+const coupleLink = (f) => html`<div class="dbl${f.ended ? ' ended' : ''}" aria-hidden="true"></div>`;
+
+/** Mention d'union posée sur le trait qui mène aux enfants (ou seule, sans trait, s'il n'y en a pas). */
+function unionLabel(f, who, bare) {
+  const [l1, l2] = unionLines(f, who);
+  return html`<div class="ulk${f.ended ? ' ended' : ''}${bare ? ' bare' : ''}"><span>${l1}</span><span>${l2}</span></div>`;
 }
 
-/** Une union : [enfants] — partenaire — trait légendé (« Mariage · 1980 ») vers la personne. */
-function familyNode(f, self, fam, expanded) {
-  const [l1, l2] = unionLines(f, self);
-  const link = html`<div class="ulk${f.ended ? ' ended' : ''}"><span>${l1}</span><span>${l2}</span></div>`;
-  const kids = f.children.length
-    ? html`${columnLeft(f.children.map((c) => kidNode(c, fam, expanded, new Set([self.id]))))}<div class="lk"></div>`
+/** Une union de `who` : [enfants] ── mention ── partenaire. */
+function unionNode(f, who, ctx, level, path) {
+  const partner = f.partner && card(f.partner, { cls: f.ended ? 'partner dashed' : 'partner' });
+  if (!f.children.length) return html`<div class="nd">${unionLabel(f, who, true)}${partner}</div>`;
+  const kids = columnLeft(f.children.map((c) => kidNode(c, ctx, level + 1, path)));
+  return html`<div class="nd">${kids}${unionLabel(f, who, false)}${partner}</div>`;
+}
+
+/**
+ * Rattache les unions (et descendants) de `who` à sa carte `anchor`, à gauche.
+ * Une seule union avec partenaire connu : le partenaire est collé à la personne (═).
+ */
+function withFamilies(who, anchor, ctx, level, path) {
+  const fams = ctx.fam.families(who.id);
+  if (!fams.length) return null;
+  if (fams.length === 1) {
+    const [f] = fams;
+    return html`<div class="nd">${unionNode(f, who, ctx, level, path)}${f.partner ? coupleLink(f) : html`<div class="lk"></div>`}${anchor}</div>`;
+  }
+  return html`<div class="nd">${columnLeft(fams.map((f) => unionNode(f, who, ctx, level, path)))}<div class="lk"></div>${anchor}</div>`;
+}
+
+/**
+ * Descendant (côté gauche). Déplié automatiquement tant que `level` < ctx.autoDepth,
+ * ce qui garde le même nombre de générations à l'écran ; le badge inverse ce choix.
+ */
+function kidNode(c, ctx, level, path) {
+  const gk = ctx.fam.children(c.id);
+  const auto = level < ctx.autoDepth;
+  const open = gk.length > 0 && !path.has(c.id) && auto !== ctx.toggled.has(c.id);
+  const btn = gk.length
+    ? html`<button class="exp" type="button" data-toggle="${c.id}" aria-expanded="${String(open)}" aria-label="${open ? 'Masquer' : 'Afficher'} les descendants de ${fullName(c)}">${open ? '−' : `+${gk.length}`}</button>`
     : '';
-  return html`<div class="nd">${kids}${f.partner && card(f.partner, { cls: f.ended ? 'partner dashed' : 'partner' })}${link}</div>`;
+  const head = html`<div class="cw">${card(c)}${btn}</div>`;
+  if (!open) return html`<div class="l">${head}</div>`;
+  return html`<div class="l">${withFamilies(c, head, ctx, level, new Set(path).add(c.id))}</div>`;
 }
 
 /**
  * Arbre centré sur la personne : ses unions et descendants à gauche, la personne
  * parmi ses frères et sœurs (du plus âgé au plus jeune) au centre, ses ascendants à droite.
+ * Les descendants sont dépliés pour que l'arbre montre toujours `generations` générations
+ * (par défaut, toutes celles de la famille), où que l'on soit.
  */
-export function familyTree(p, fam, expanded) {
-  const fams = fam.families(p.id);
+export function familyTree(p, fam, toggled, generations = fam.generations()) {
+  const ctx = { fam, toggled, autoDepth: generations - fam.ancestorDepth(p.id) };
   const selCard = card(p, { sel: true });
-  const self = fams.length
-    ? html`<div class="nd">${columnLeft(fams.map((f) => familyNode(f, p, fam, expanded)))}<div class="lk"></div>${selCard}</div>`
-    : html`<div class="l">${selCard}</div>`;
+  const self = withFamilies(p, selCard, ctx, 0, new Set([p.id])) ?? html`<div class="l">${selCard}</div>`;
 
   const t = fam.ancestorTree(p.id);
   const ps = [t.pere, t.mere].filter(Boolean);

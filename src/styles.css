@@ -149,14 +149,20 @@ a.c:hover .n { text-decoration: underline; text-decoration-thickness: 1px; }
 .rm { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat, linear-gradient(var(--line), var(--line)) right top / 2px 100% no-repeat; }
 .rs { background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat; }
 
-/* Trait d'union entre le partenaire et la personne, légendé au-dessus et au-dessous */
+/* Mention d'union posée sur le trait qui mène aux enfants */
 .ulk {
   flex: 0 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 8px;
-  min-width: 128px; padding: 0 8px; text-align: center; font-size: 13px; line-height: 1.25; color: var(--muted); white-space: nowrap;
+  min-width: 112px; padding: 0 8px; text-align: center; font-size: 13px; line-height: 1.25; color: var(--muted); white-space: nowrap;
   background: linear-gradient(var(--line), var(--line)) left 50% / 100% 2px no-repeat;
 }
 .ulk.ended { background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 11px) left 50% / 100% 2px no-repeat; }
+.ulk.bare { background: none; gap: 2px; text-align: right; padding-left: 0; }
 .ulk span:empty::before { content: '\00a0'; }
+.ulk.bare span:empty { display: none; }
+
+/* Double trait court entre deux partenaires (═) */
+.dbl { flex: 0 0 auto; width: 20px; height: 8px; border-block: 2px solid var(--line); }
+.dbl.ended { border-block-style: dashed; }
 .c.dashed { border-style: dashed; }
 
 /* Encart « Arbre familial » : arbre centré, légende des côtés */
@@ -173,12 +179,15 @@ a.c:hover .n { text-decoration: underline; text-decoration-thickness: 1px; }
 .cpl > .um:first-child { margin-top: 0; }
 .ended .um { border-left-style: dashed; }
 .ended .partner { border-style: dashed; }
-.cw { display: flex; align-items: center; gap: 6px; }
+/* Badge de dépliage, dans le coin haut-gauche de la carte (zone cliquable de 44 px) */
+.cw { position: relative; }
 .exp {
-  min-width: 44px; height: 44px; padding: 0 10px; border: 1px solid var(--border); border-radius: 22px;
-  background: var(--paper); color: var(--accent); font: 600 15px var(--sans); cursor: pointer;
+  position: absolute; top: -9px; left: -11px; z-index: 1;
+  min-width: 28px; height: 26px; padding: 0 6px; border: 1px solid var(--accent); border-radius: 13px;
+  background: var(--paper); color: var(--accent); font: 600 13px/1 var(--sans); cursor: pointer;
 }
-.exp:hover { border-color: var(--accent); }
+.exp::after { content: ''; position: absolute; inset: -9px; }
+.exp:hover, .exp[aria-expanded="true"] { background: var(--accent); color: var(--onacc); }
 
 /* ---------- Arbre complet ---------- */
 .bar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 8px; }
