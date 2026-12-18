@@ -93,10 +93,10 @@ const partnerCard = (f) => card(f.partner, { cls: separated(f) ? 'partner dashed
  * leurs enfants plus à gauche. Les enfants d'un descendant sont affichés tant que
  * `level` < ctx.autoDepth (même nombre de générations à l'écran).
  */
-function familyUnit(p, ctx, level, path, { sel = false, pos = null } = {}) {
+function familyUnit(p, ctx, level, path, { sel = false, pos = null, extra = '' } = {}) {
   const fams = path.has(p.id) ? [] : ctx.fam.families(p.id);
   const open = sel || (!path.has(p.id) && level < ctx.autoDepth);
-  const head = card(p, { sel });
+  const head = card(p, { sel, extra });
   const next = new Set(path).add(p.id);
   const kidsOf = (f) => (open && f.children.length
     ? siblingColumn(f.children.map((c, i, all) => familyUnit(c, ctx, level + 1, next, { pos: place(i, all.length) })))
@@ -127,7 +127,8 @@ function familyUnit(p, ctx, level, path, { sel = false, pos = null } = {}) {
  * Arbre centré sur la personne : son couple et ses descendants à gauche, la personne
  * parmi ses frères et sœurs (du plus âgé au plus jeune) au centre, ses ascendants à droite.
  * Les descendants sont dépliés pour que l'arbre montre toujours `generations` générations
- * (par défaut, toutes celles de la famille), où que l'on soit.
+ * (par défaut, toutes celles de la famille), où que l'on soit. Les frères et sœurs sont
+ * affichés avec leur partenaire et leurs enfants (neveux et nièces), sans aller plus loin.
  */
 export function familyTree(p, fam, generations = fam.generations()) {
   const ctx = { fam, autoDepth: generations - fam.ancestorDepth(p.id) };
@@ -135,12 +136,13 @@ export function familyTree(p, fam, generations = fam.generations()) {
   const ps = [t.pere, t.mere].filter(Boolean);
   if (!ps.length) return familyUnit(p, ctx, 0, new Set(), { sel: true });
 
+  const nephews = { fam, autoDepth: 1 }; // une seule génération sous les frères et sœurs
   const half = (s) => s.half && html`<span class="s tag">${s.person.sexe === 'F' ? 'demi-sœur' : 'demi-frère'} (même ${s.half})</span>`;
   const all = [...fam.siblings(p.id), { person: p, self: true }]
     .sort((a, b) => (a.person.ordre ?? Infinity) - (b.person.ordre ?? Infinity));
   const units = all.map((s, i) => (s.self
     ? familyUnit(p, ctx, 0, new Set(), { sel: true, pos: place(i, all.length) })
-    : unitColumn([html`<div class="l">${card(s.person, { extra: half(s) })}</div>`], { pos: place(i, all.length) })));
+    : familyUnit(s.person, nephews, 0, new Set([p.id]), { pos: place(i, all.length), extra: half(s) })));
   return html`<div class="nd">${siblingColumn(units)}<div class="lk"></div>${column(ps.map((x) => ascendantTree(x, false)))}</div>`;
 }
 
