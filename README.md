@@ -35,9 +35,10 @@ C'est pour cela que :
   le site (et, avec un compte GitHub gratuit, Pages ne fonctionne qu'avec un dépôt public).
   Seule une offre payante d'entreprise permet de restreindre l'accès au site.
 - **le site publié est fabriqué sur votre ordinateur, déjà filtré.** Pour chaque personne vivante,
-  les dates, lieux, profession, photo et notes sont *supprimés* du fichier publié (pas seulement
+  le nom de naissance, les dates, lieux, profession, photo et notes sont *supprimés* du fichier publié (pas seulement
   cachés) : on ne peut pas les retrouver en fouillant le code de la page. Seuls le prénom, le nom
-  et les liens de parenté restent.
+  d'usage et les liens de parenté restent. Le nom de naissance est retiré car il sert souvent
+  de question de sécurité (« nom de jeune fille de votre mère »).
 - **un test anti-fuite** fouille automatiquement tout le site publié avant chaque déploiement. S'il
   trouve une donnée sensible, le déploiement s'arrête.
 - le site demande aux moteurs de recherche de ne pas l'indexer (`"indexation": false` dans `site.json`).

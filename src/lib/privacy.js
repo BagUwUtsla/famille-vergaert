@@ -3,7 +3,9 @@
  *  - à la génération du build public (les données n'existent alors plus du tout) ;
  *  - à l'écran par l'interrupteur « Mode privé » du build complet.
  */
-export const PRIVATE_PERSON_FIELDS = ['naissance', 'lieuNaissance', 'deces', 'lieuDeces', 'profession', 'photo', 'notes'];
+// nomNaissance : le nom de naissance (« nom de jeune fille de la mère ») sert souvent de question de
+// sécurité bancaire : il n'est jamais publié pour un vivant.
+export const PRIVATE_PERSON_FIELDS = ['nomNaissance', 'naissance', 'lieuNaissance', 'deces', 'lieuDeces', 'profession', 'photo', 'notes'];
 export const PRIVATE_UNION_FIELDS = ['date', 'lieu', 'fin', 'notes'];
 
 export function maskName(p, livingNames = 'full') {

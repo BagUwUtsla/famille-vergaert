@@ -1,4 +1,4 @@
-// Test anti-fuite : après build:public, vérifie qu'aucune date, aucun lieu, aucune profession,
+// Test anti-fuite : après build:public, vérifie qu'aucun nom de naissance, aucune date, aucun lieu, aucune profession,
 // aucune note ni photo de personne vivante ne figure dans les fichiers de dist/.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';

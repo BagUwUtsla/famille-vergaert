@@ -37,7 +37,7 @@ describe('vie privée', () => {
   it('retire les données des vivants, garde celles des décédés', () => {
     const out = applyPrivacy(data);
     const [v, d] = out.persons;
-    expect(v).toMatchObject({ prenom: 'Jean', nom: 'Exemple', naissance: '', lieuNaissance: '', profession: '', photo: '', notes: '', masque: true });
+    expect(v).toMatchObject({ prenom: 'Jean', nom: 'Exemple', nomNaissance: '', naissance: '', lieuNaissance: '', profession: '', photo: '', notes: '', masque: true });
     expect(d).toMatchObject({ naissance: '1900', lieuNaissance: 'Ville-B', profession: 'Peintre', photo: 'g.jpg' });
     expect(out.unions[0]).toMatchObject({ type: 'mariage', date: '', lieu: '', notes: '' });
     expect(data.persons[0].naissance).toBe('2000-01-01'); // l'original n'est pas modifié
