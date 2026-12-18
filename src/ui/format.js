@@ -45,17 +45,22 @@ export function deathLine(p) {
 }
 
 const TYPE = { mariage: 'Mariage', pacs: 'PACS', 'union libre': 'Union libre' };
-const VERB = { mariage: 'Mariés', pacs: 'Pacsés', 'union libre': 'En union libre' };
+// Accordés avec la personne dont on lit la fiche : « Marié » / « Mariée ».
+const VERB = {
+  mariage: (p) => accord(p, 'Marié', 'Mariée'),
+  pacs: (p) => accord(p, 'Pacsé', 'Pacsée'),
+  'union libre': () => 'En union libre',
+};
 
-/** Statut court : « en cours », « divorcés », « séparés », « veuvage » (ou « veuf/veuve » du point de vue de `self`). */
+/** Statut court : « en cours », « divorcé(e) », « séparé(e) », « veuvage » (ou « veuf/veuve » du point de vue de `self`). */
 export function unionStatus(fam, self, { short = false } = {}) {
   const u = fam.union;
   if (!u) return '';
   const f = parseDate(u.fin);
   const when = !short && f?.valid ? ` ${formatDateWithPrep(f)}` : '';
   switch (u.statut) {
-    case 'divorce': return `divorcés${when}`;
-    case 'séparation': return `séparés${when}`;
+    case 'divorce': return `${accord(self, 'divorcé', 'divorcée')}${when}`;
+    case 'séparation': return `${accord(self, 'séparé', 'séparée')}${when}`;
     case 'veuvage': {
       const partnerDead = fam.partner && (fam.partner.deces || !fam.partner.vivant);
       if (short) return 'veuvage';
@@ -68,7 +73,7 @@ export function unionStatus(fam, self, { short = false } = {}) {
   }
 }
 
-/** Phrase du bandeau : « Mariés le 13 septembre 1985 à Roubaix · union en cours ». */
+/** Phrase du bandeau : « Marié le 13 septembre 1985 à Roubaix · union en cours ». */
 export function unionSentence(fam, self) {
   if (fam.deduced) return 'Union non renseignée';
   const u = fam.union;
@@ -77,7 +82,7 @@ export function unionSentence(fam, self) {
   const when = d?.valid ? formatDateWithPrep(d) : '';
   let first = '';
   if (u.type || when || u.lieu) {
-    first = [VERB[u.type] ?? 'Union', when, u.lieu && `à ${u.lieu}`].filter(Boolean).join(' ');
+    first = [VERB[u.type]?.(self) ?? 'Union', when, u.lieu && `à ${u.lieu}`].filter(Boolean).join(' ');
   }
   return [first, unionStatus(fam, self)].filter(Boolean).join(' · ') || 'Union (détails non renseignés)';
 }
